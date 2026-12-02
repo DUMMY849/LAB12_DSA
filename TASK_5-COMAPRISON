@@ -1,0 +1,218 @@
+/*
+ * CS: Data Structures and Algorithms - Lab 12
+ * Task 5: Testing and Comparison (bubble, optimized bubble, selection,
+ *         insertion and quick sort on the same inputs)
+ *
+ * Name:           Abdul Moiz
+ * CMS ID:         541687
+ * Section:        BSAI 2A
+ *
+ * Acknowledgement: algorithm steps follow the Lab 12 manual; this program was
+ * prepared with help from an AI assistant (Claude) and verified by running it.
+ *
+ * Rules followed: no library sorting / partitioning functions.
+ * Counting rule: only comparisons between data values are counted (a failed
+ * value comparison that stops an insertion-sort shift loop IS counted; index
+ * checks and loop conditions are NOT). Swaps and shifts are separate measures.
+ */
+
+#include <iostream>
+using namespace std;
+
+long long comparisons = 0;   // value comparisons
+long long swaps       = 0;   // actual swaps
+long long shifts      = 0;   // insertion-sort right shifts
+
+void printArray(const int arr[], int n) {
+    cout << "[";
+    for (int i = 0; i < n; i++) { cout << arr[i]; if (i < n - 1) cout << " "; }
+    cout << "]";
+}
+void swapInt(int& a, int& b) { int t = a; a = b; b = t; }
+
+// ---------- the five algorithms (same logic as Tasks 1 - 4) ----------
+void bubbleSort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++)
+        for (int j = 0; j < n - 1 - i; j++) {
+            comparisons++;
+            if (arr[j] > arr[j + 1]) { swapInt(arr[j], arr[j + 1]); swaps++; }
+        }
+}
+
+void bubbleSortOptimized(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
+        for (int j = 0; j < n - 1 - i; j++) {
+            comparisons++;
+            if (arr[j] > arr[j + 1]) { swapInt(arr[j], arr[j + 1]); swaps++; swapped = true; }
+        }
+        if (!swapped) break;
+    }
+}
+
+void selectionSort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int minIdx = i;
+        for (int j = i + 1; j < n; j++) {
+            comparisons++;
+            if (arr[j] < arr[minIdx]) minIdx = j;
+        }
+        if (minIdx != i) { swapInt(arr[i], arr[minIdx]); swaps++; }
+    }
+}
+
+void insertionSort(int arr[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = arr[i], j = i - 1;
+        while (j >= 0) {
+            comparisons++;
+            if (arr[j] > key) { arr[j + 1] = arr[j]; shifts++; j--; }
+            else break;
+        }
+        arr[j + 1] = key;
+    }
+}
+
+int partition(int arr[], int low, int high) {
+    int pivot = arr[high], i = low - 1;
+    for (int j = low; j <= high - 1; j++) {
+        comparisons++;
+        if (arr[j] <= pivot) { i++; if (i != j) { swapInt(arr[i], arr[j]); swaps++; } }
+    }
+    if (i + 1 != high) { swapInt(arr[i + 1], arr[high]); swaps++; }   // count only real swaps
+    return i + 1;
+}
+
+void quickSort(int arr[], int low, int high) {
+    if (low < high) {
+        int p = partition(arr, low, high);
+        quickSort(arr, low, p - 1);
+        quickSort(arr, p + 1, high);
+    }
+}
+
+// ---------- uniform wrapper so all five can be called the same way ----------
+typedef void (*SortFn)(int[], int);
+void quickWrapper(int arr[], int n) { quickSort(arr, 0, n - 1); }
+
+struct Algo { const char* name; SortFn fn; };
+Algo algos[] = {
+    {"Bubble (normal)   ", bubbleSort},
+    {"Bubble (optimized)", bubbleSortOptimized},
+    {"Selection         ", selectionSort},
+    {"Insertion         ", insertionSort},
+    {"Quick (Lomuto)    ", quickWrapper}
+};
+
+// Checks ascending order AND that every value keeps its frequency.
+bool verify(const int sortedArr[], const int original[], int n) {
+    for (int i = 1; i < n; i++) if (sortedArr[i - 1] > sortedArr[i]) return false;
+    for (int i = 0; i < n; i++) {               // count each original value in both
+        int c1 = 0, c2 = 0;
+        for (int k = 0; k < n; k++) { if (original[k] == original[i]) c1++;
+                                      if (sortedArr[k] == original[i]) c2++; }
+        if (c1 != c2) return false;
+    }
+    return true;
+}
+
+struct TestCase { const char* name; const int* data; int n; };
+
+// ---------- stability demo (pairs sorted by key only) ----------
+struct Item { int key; char tag; };
+void showItems(const Item a[], int n) { for (int i = 0; i < n; i++) cout << a[i].key << a[i].tag << " "; }
+
+void bubbleItems(Item a[], int n) {
+    for (int i = 0; i < n - 1; i++)
+        for (int j = 0; j < n - 1 - i; j++)
+            if (a[j].key > a[j + 1].key) { Item t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }
+}
+void selectionItems(Item a[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int m = i;
+        for (int j = i + 1; j < n; j++) if (a[j].key < a[m].key) m = j;
+        if (m != i) { Item t = a[i]; a[i] = a[m]; a[m] = t; }
+    }
+}
+void insertionItems(Item a[], int n) {
+    for (int i = 1; i < n; i++) {
+        Item key = a[i]; int j = i - 1;
+        while (j >= 0 && a[j].key > key.key) { a[j + 1] = a[j]; j--; }
+        a[j + 1] = key;
+    }
+}
+void quickItems(Item a[], int low, int high) {
+    if (low < high) {
+        Item pivot = a[high]; int i = low - 1;
+        for (int j = low; j < high; j++)
+            if (a[j].key <= pivot.key) { i++; Item t = a[i]; a[i] = a[j]; a[j] = t; }
+        Item t = a[i + 1]; a[i + 1] = a[high]; a[high] = t;
+        quickItems(a, low, i); quickItems(a, i + 2, high);
+    }
+}
+
+int main() {
+    cout << "LAB 12 - TESTING AND COMPARISON\n";
+
+    int mixed[]   = {6, 2, 4, 5, 1};
+    int sorted[]  = {1, 2, 4, 5, 6};
+    int reverse[] = {6, 5, 4, 2, 1};
+    int repneg[]  = {4, -1, 4, 2, -1};
+    int single[]  = {7};
+    TestCase tests[] = {
+        {"Mixed order        {6,2,4,5,1}",   mixed,   5},
+        {"Already sorted     {1,2,4,5,6}",   sorted,  5},
+        {"Reverse sorted     {6,5,4,2,1}",   reverse, 5},
+        {"Repeated/negative  {4,-1,4,2,-1}", repneg,  5},
+        {"Single element     {7}",           single,  1},
+        {"Empty array        (n = 0)",       nullptr, 0}
+    };
+
+    // ---- Part A: correctness of every algorithm on every input ----
+    cout << "\n==================================================\n";
+    cout << "PART A: CORRECTNESS (fresh copy for every run)\n";
+    cout << "==================================================\n";
+    for (auto& t : tests) {
+        cout << t.name << "\n";
+        for (auto& a : algos) {
+            int* arr = (t.n > 0) ? new int[t.n] : nullptr;   // valid allocated array, n = 0 ok
+            for (int i = 0; i < t.n; i++) arr[i] = t.data[i];
+            comparisons = 0; swaps = 0; shifts = 0;
+            a.fn(arr, t.n);
+            cout << "  " << a.name << " -> "; printArray(arr, t.n);
+            cout << "  " << (verify(arr, t.data, t.n) ? "OK" : "FAIL") << "\n";
+            delete[] arr;
+        }
+    }
+
+    // ---- Part B: comparison / swap / shift counts ----
+    cout << "\n==================================================\n";
+    cout << "PART B: COUNTS (comparisons / swaps / shifts)\n";
+    cout << "==================================================\n";
+    for (int t = 0; t < 3; t++) {                            // mixed, sorted, reverse
+        cout << tests[t].name << "\n";
+        for (auto& a : algos) {
+            int arr[5];
+            for (int i = 0; i < 5; i++) arr[i] = tests[t].data[i];
+            comparisons = 0; swaps = 0; shifts = 0;
+            a.fn(arr, 5);
+            cout << "  " << a.name << " : comparisons=" << comparisons
+                 << "  swaps=" << swaps << "  shifts=" << shifts << "\n";
+        }
+    }
+
+    // ---- Part C: stability ----
+    cout << "\n==================================================\n";
+    cout << "PART C: STABILITY (equal keys 2a and 2b)\n";
+    cout << "==================================================\n";
+    { Item s[] = {{2,'a'}, {2,'b'}, {1,'c'}}; bubbleItems(s, 3);
+      cout << "Bubble    : 2a 2b 1c -> "; showItems(s, 3); cout << "(stable)\n"; }
+    { Item s[] = {{2,'a'}, {2,'b'}, {1,'c'}}; selectionItems(s, 3);
+      cout << "Selection : 2a 2b 1c -> "; showItems(s, 3); cout << "(NOT stable)\n"; }
+    { Item s[] = {{2,'a'}, {2,'b'}, {1,'c'}}; insertionItems(s, 3);
+      cout << "Insertion : 2a 2b 1c -> "; showItems(s, 3); cout << "(stable)\n"; }
+    { Item s[] = {{2,'a'}, {2,'b'}, {1,'c'}}; quickItems(s, 0, 2);
+      cout << "Quick     : 2a 2b 1c -> "; showItems(s, 3); cout << "(NOT stable)\n"; }
+
+    return 0;
+}
