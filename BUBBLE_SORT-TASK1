@@ -1,0 +1,134 @@
+/*
+ * CS: Data Structures and Algorithms - Lab 12
+ * Task 1: Bubble Sort (normal and optimized)
+ *
+ * Name:           Abdul Moiz
+ * CMS ID:         541687
+ * Section:        BSAI 2A
+ *
+ * Acknowledgement: algorithm steps follow the Lab 12 manual; this program was
+ * prepared with help from an AI assistant (Claude) and verified by running it.
+ *
+ * Rules followed: no library sorting functions; zero-based arrays; functions only.
+ */
+
+#include <iostream>
+using namespace std;
+
+// ---------- Globals used for tracing / analysis ----------
+long long comparisons = 0;  // element comparisons arr[j] > arr[j+1]
+long long swaps       = 0;  // actual exchanges of two elements
+int  passes   = 0;          // completed passes
+bool traceOn  = false;      // print the array after every pass
+int  traceN   = 0;          // full array size (for printing)
+
+// ---------- Helpers ----------
+// Prints an array like: [6 2 4 5 1]. Handles n = 0 safely.
+void printArray(const int arr[], int n) {
+    cout << "[";
+    for (int i = 0; i < n; i++) {
+        cout << arr[i];
+        if (i < n - 1) cout << " ";
+    }
+    cout << "]";
+}
+
+void swapInt(int& a, int& b) { int t = a; a = b; b = t; }
+
+// ---------- Normal bubble sort ----------
+// Always runs n - 1 passes; the unsorted portion shrinks by one every pass.
+// Time: O(n^2) in every case | Extra space: O(1) | Stable
+void bubbleSort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {           // n - 1 passes
+        int passComp = 0, passSwap = 0;
+        for (int j = 0; j < n - 1 - i; j++) {   // shrinking unsorted portion
+            comparisons++; passComp++;          // one comparison per inner step
+            if (arr[j] > arr[j + 1]) {          // strictly greater -> equal keys never swap
+                swapInt(arr[j], arr[j + 1]);
+                swaps++; passSwap++;
+            }
+        }
+        passes++;
+        if (traceOn) {
+            cout << "  pass " << (i + 1) << " -> "; printArray(arr, traceN);
+            cout << "  (comparisons=" << passComp << ", swaps=" << passSwap << ")\n";
+        }
+    }
+}
+
+// ---------- Optimized bubble sort ----------
+// A 'swapped' flag stops the sort after a pass that makes no swap.
+// Time: O(n) best case (already sorted), O(n^2) worst case
+void bubbleSortOptimized(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
+        int passComp = 0, passSwap = 0;
+        for (int j = 0; j < n - 1 - i; j++) {
+            comparisons++; passComp++;
+            if (arr[j] > arr[j + 1]) {
+                swapInt(arr[j], arr[j + 1]);
+                swaps++; passSwap++;
+                swapped = true;
+            }
+        }
+        passes++;
+        if (traceOn) {
+            cout << "  pass " << (i + 1) << " -> "; printArray(arr, traceN);
+            cout << "  (comparisons=" << passComp << ", swaps=" << passSwap << ")\n";
+        }
+        if (!swapped) {                         // no swap -> array already sorted
+            if (traceOn) cout << "  no swaps in pass " << (i + 1) << " -> stop early\n";
+            break;
+        }
+    }
+}
+
+// ---------- Test driver ----------
+// Copies the input (fresh copy every time), sorts it and prints a summary.
+void runTest(const string& title, const int input[], int n, bool optimized) {
+    cout << "\n==================================================\n";
+    cout << "TEST: " << title << "\n";
+    cout << "==================================================\n";
+
+    int* arr = (n > 0) ? new int[n] : nullptr;
+    for (int i = 0; i < n; i++) arr[i] = input[i];
+
+    cout << "Before : "; printArray(arr, n); cout << "\n";
+
+    traceOn = true; traceN = n;
+    comparisons = 0; swaps = 0; passes = 0;
+
+    cout << "Pass trace:\n";
+    if (optimized) bubbleSortOptimized(arr, n);
+    else           bubbleSort(arr, n);
+
+    cout << "After  : "; printArray(arr, n); cout << "\n";
+
+    bool ok = true;
+    for (int i = 1; i < n; i++) if (arr[i - 1] > arr[i]) ok = false;
+    cout << "Sorted correctly? " << (ok ? "YES" : "NO") << "\n";
+    cout << "Comparisons: " << comparisons << " | swaps: " << swaps
+         << " | passes: " << passes << "\n";
+
+    delete[] arr;                               // delete[] nullptr is safe
+}
+
+int main() {
+    cout << "LAB 12 - TASK 1: BUBBLE SORT\n";
+
+    int mixed[]  = {6, 2, 4, 5, 1};
+    int sorted[] = {1, 2, 4, 5, 6};
+
+    runTest("Normal bubble sort {6,2,4,5,1}",        mixed,  5, false);
+    runTest("Optimized bubble sort {6,2,4,5,1}",     mixed,  5, true);
+    runTest("Normal bubble sort {1,2,4,5,6}",        sorted, 5, false);
+    runTest("Optimized bubble sort {1,2,4,5,6}",     sorted, 5, true);
+
+    cout << "\n==================================================\n";
+    cout << "WHY THE OPTIMIZED VERSION STOPS EARLY\n";
+    cout << "==================================================\n";
+    cout << "On {1,2,4,5,6} pass 1 makes no swap, so swapped stays false and the\n";
+    cout << "loop breaks: 4 comparisons instead of 10.\n";
+
+    return 0;
+}
