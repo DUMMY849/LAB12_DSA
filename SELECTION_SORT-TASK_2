@@ -1,0 +1,101 @@
+/*
+ * CS: Data Structures and Algorithms - Lab 12
+ * Task 2: Selection Sort
+ *
+ * Name:           Abdul Moiz
+ * CMS ID:         541687
+ * Section:        BSAI 2A
+ *
+ * Acknowledgement: algorithm steps follow the Lab 12 manual; this program was
+ * prepared with help from an AI assistant (Claude) and verified by running it.
+ *
+ * Rules followed: no library sorting functions; zero-based arrays; functions only.
+ */
+
+#include <iostream>
+using namespace std;
+
+// ---------- Globals used for tracing / analysis ----------
+long long comparisons = 0;  // element comparisons arr[j] < arr[minIdx]
+long long swaps       = 0;  // actual swaps (only when minIdx != i)
+bool traceOn = false;
+int  traceN  = 0;
+
+// ---------- Helpers ----------
+void printArray(const int arr[], int n) {
+    cout << "[";
+    for (int i = 0; i < n; i++) {
+        cout << arr[i];
+        if (i < n - 1) cout << " ";
+    }
+    cout << "]";
+}
+
+void swapInt(int& a, int& b) { int t = a; a = b; b = t; }
+
+// ---------- Selection sort ----------
+// Pass i finds the minimum of arr[i..n-1] and places it at index i.
+// Time: O(n^2) in every case | Extra space: O(1) | Not stable
+void selectionSort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        int minIdx = i;                          // assume arr[i] is the minimum
+        int passComp = 0;
+        for (int j = i + 1; j < n; j++) {
+            comparisons++; passComp++;
+            if (arr[j] < arr[minIdx]) minIdx = j;
+        }
+
+        bool swapped = false;
+        if (minIdx != i) {                       // swap ONLY if the minimum is elsewhere
+            swapInt(arr[i], arr[minIdx]);
+            swaps++;
+            swapped = true;
+        }
+
+        if (traceOn) {
+            cout << "  pass " << (i + 1) << " (min at index " << minIdx << ") -> ";
+            printArray(arr, traceN);
+            cout << "  (comparisons=" << passComp << ", "
+                 << (swapped ? "swap" : "no swap") << ")\n";
+        }
+    }
+}
+
+// ---------- Test driver ----------
+void runTest(const string& title, const int input[], int n) {
+    cout << "\n==================================================\n";
+    cout << "TEST: " << title << "\n";
+    cout << "==================================================\n";
+
+    int* arr = (n > 0) ? new int[n] : nullptr;   // fresh copy every time
+    for (int i = 0; i < n; i++) arr[i] = input[i];
+
+    cout << "Before : "; printArray(arr, n); cout << "\n";
+
+    traceOn = true; traceN = n;
+    comparisons = 0; swaps = 0;
+
+    cout << "Pass trace:\n";
+    selectionSort(arr, n);
+
+    cout << "After  : "; printArray(arr, n); cout << "\n";
+
+    bool ok = true;
+    for (int i = 1; i < n; i++) if (arr[i - 1] > arr[i]) ok = false;
+    cout << "Sorted correctly? " << (ok ? "YES" : "NO") << "\n";
+    cout << "Comparisons: " << comparisons << " | swaps: " << swaps << "\n";
+
+    delete[] arr;
+}
+
+int main() {
+    cout << "LAB 12 - TASK 2: SELECTION SORT\n";
+
+    int mixed[]  = {6, 2, 4, 5, 1};
+    int sorted[] = {1, 2, 4, 5, 6};
+
+    runTest("Selection sort {6,2,4,5,1}", mixed,  5);
+    runTest("Selection sort {1,2,4,5,6}", sorted, 5);
+
+    return 0;
+}
