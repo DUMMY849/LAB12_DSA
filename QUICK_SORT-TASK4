@@ -1,0 +1,195 @@
+/*
+ * CS: Data Structures and Algorithms - Lab 12
+ * Task 4: Quick Sort (Lomuto partition, LAST element as pivot)
+ *
+ * Name:           Abdul Moiz
+ * CMS ID:         541687
+ * Section:        BSAI 2A
+ *
+ * Acknowledgement: algorithm steps follow the Lab 12 manual; this program was
+ * prepared with help from an AI assistant (Claude) and verified by running it.
+ *
+ * Rules followed: no library sorting / partitioning functions; signed indices.
+ */
+
+#include <iostream>
+using namespace std;
+
+// ---------- Globals used for tracing / analysis ----------
+long long comparisons = 0;  // counts every arr[j] <= pivot comparison
+int partitionCalls = 0;     // number of partition() calls
+int maxDepth = 0;           // deepest recursion level reached
+bool traceOn = false;       // print one block after every partition call
+bool stepOn  = false;       // print low, high, pivot, i, j inside partition
+int traceN   = 0;           // full array size (for printing the whole array)
+int depthNow = 0;           // current recursion depth
+
+// ---------- Helpers ----------
+void printArray(const int arr[], int n) {
+    cout << "[";
+    for (int i = 0; i < n; i++) {
+        cout << arr[i];
+        if (i < n - 1) cout << " ";
+    }
+    cout << "]";
+}
+
+// Prints the array with the pivot position marked as *value*
+void printMarked(const int arr[], int n, int pivotIdx) {
+    cout << "[";
+    for (int i = 0; i < n; i++) {
+        if (i == pivotIdx) cout << "*" << arr[i] << "*";
+        else               cout << arr[i];
+        if (i < n - 1) cout << " ";
+    }
+    cout << "]";
+}
+
+void swapInt(int& a, int& b) { int t = a; a = b; b = t; }
+
+// Prints a range; an empty range (low > high) is labelled
+void printRange(int low, int high) {
+    cout << "[" << low << ".." << high << "]";
+    if (low > high) cout << " (empty)";
+}
+
+// ---------- partition (Lomuto scheme) ----------
+// Places arr[high] (the pivot) at its FINAL sorted index and returns that index.
+// Time: O(n) for n elements (exactly n-1 comparisons) | Extra space: O(1)
+//   arr[low .. i]     -> elements <= pivot
+//   arr[i+1 .. j-1]   -> elements  > pivot
+int partition(int arr[], int low, int high) {
+    int pivot = arr[high];                       // last element is the pivot
+    int i = low - 1;                             // end of the "<= pivot" region (empty)
+
+    if (stepOn) {
+        cout << "  partition(low=" << low << ", high=" << high << ")  pivot = "
+             << pivot << ", i = " << i << "\n";
+    }
+
+    for (int j = low; j <= high - 1; j++) {      // stop before the pivot itself
+        comparisons++;                           // one comparison: arr[j] <= pivot
+        if (arr[j] <= pivot) {
+            i++;
+            swapInt(arr[i], arr[j]);             // move arr[j] into the left region
+            if (stepOn) {
+                cout << "    j=" << j << ": " << arr[i] << " <= " << pivot
+                     << " -> i=" << i << ", swap arr[" << i << "] & arr[" << j
+                     << "] -> ";
+                printArray(arr, traceN); cout << "\n";
+            }
+        } else {
+            if (stepOn) {
+                cout << "    j=" << j << ": " << arr[j] << " >  " << pivot
+                     << " -> no swap (i stays " << i << ")\n";
+            }
+        }
+    }
+
+    swapInt(arr[i + 1], arr[high]);              // drop the pivot between the regions
+    if (stepOn) {
+        cout << "    final: swap arr[" << (i + 1) << "] & arr[" << high << "] -> ";
+        printArray(arr, traceN); cout << "\n";
+    }
+
+    partitionCalls++;
+    return i + 1;
+}
+
+// ---------- quickSort (recursive) ----------
+// Partitions only while low < high, then sorts both sides WITHOUT the pivot.
+// Time: O(n log n) average, O(n^2) worst case | Extra space: O(log n) avg, O(n) worst (stack)
+void quickSortHelper(int arr[], int low, int high, int depth) {
+    if (depth > maxDepth) maxDepth = depth;
+
+    // BASE CASE: low >= high -> 0 or 1 element -> already sorted
+    if (low < high) {
+        int pivotValue = arr[high];              // saved only for printing
+        long long before = comparisons;
+        int p = partition(arr, low, high);       // pivot now sits at index p
+
+        if (traceOn) {
+            cout << "  partition #" << partitionCalls << " range ";
+            printRange(low, high);
+            cout << "  pivot=" << pivotValue << "  pivot index=" << p
+                 << "  comparisons=" << (comparisons - before) << "\n";
+            cout << "    array : "; printMarked(arr, traceN, p); cout << "\n";
+            cout << "    left  : "; printRange(low, p - 1);
+            cout << "   right : ";  printRange(p + 1, high); cout << "\n";
+        }
+
+        // arr[p] is already in its final position -> EXCLUDE it from both calls
+        quickSortHelper(arr, low, p - 1, depth + 1);
+        quickSortHelper(arr, p + 1, high, depth + 1);
+    }
+}
+
+// Required signature from the lab manual
+void quickSort(int arr[], int low, int high) {
+    quickSortHelper(arr, low, high, 1);
+}
+
+// ---------- Test driver ----------
+void runTest(const string& title, const int input[], int n, bool trace, bool steps = false) {
+    cout << "\n==================================================\n";
+    cout << "TEST: " << title << "\n";
+    cout << "==================================================\n";
+
+    int* arr = (n > 0) ? new int[n] : nullptr;
+    for (int i = 0; i < n; i++) arr[i] = input[i];
+
+    cout << "Before : "; printArray(arr, n); cout << "\n";
+
+    comparisons = 0; partitionCalls = 0; maxDepth = 0;
+    traceOn = trace; stepOn = steps; traceN = n;
+
+    if (trace) cout << "Partition trace:\n";
+    quickSort(arr, 0, n - 1);                    // n = 0 -> quickSort(arr, 0, -1)
+
+    cout << "After  : "; printArray(arr, n); cout << "\n";
+
+    bool ok = true;
+    for (int i = 1; i < n; i++) if (arr[i - 1] > arr[i]) ok = false;
+    cout << "Sorted correctly? " << (ok ? "YES" : "NO") << "\n";
+    cout << "Comparisons (arr[j] <= pivot): " << comparisons
+         << " | partition calls: " << partitionCalls
+         << " | max recursion depth: " << maxDepth << "\n";
+
+    delete[] arr;
+}
+
+int main() {
+    cout << "LAB 12 - TASK 4: QUICK SORT (LOMUTO, LAST ELEMENT PIVOT)\n";
+
+    // ---- Part A: hand trace of the FIRST partition of {6,2,4,5,3} ----
+    cout << "\n==================================================\n";
+    cout << "FIRST PARTITION TRACE: {6,2,4,5,3}\n";
+    cout << "==================================================\n";
+    {
+        int h[] = {6, 2, 4, 5, 3};
+        traceN = 5; stepOn = true; traceOn = false; comparisons = 0;
+        cout << "Before : "; printArray(h, 5); cout << "\n";
+        int p = partition(h, 0, 4);
+        cout << "Returned pivot index = " << p << " | array: ";
+        printMarked(h, 5, p); cout << "\n";
+        cout << "Comparisons in this partition: " << comparisons << "\n";
+        stepOn = false;
+    }
+
+    // ---- Part B: complete recursive sort with a trace after every partition ----
+    int a1[]     = {6, 2, 4, 5, 3};
+    int sorted[] = {1, 2, 3, 4, 5};
+    int rev[]    = {5, 4, 3, 2, 1};
+    int same[]   = {3, 3, 3, 3, 3};
+    runTest("Full sort {6,2,4,5,3}",         a1,     5, true);
+    runTest("Already sorted {1,2,3,4,5}",    sorted, 5, true);
+    runTest("Reverse sorted {5,4,3,2,1}",    rev,    5, true);
+    runTest("All equal {3,3,3,3,3}",         same,   5, true);
+
+    // ---- Part C: boundary cases ----
+    int single[] = {7};
+    runTest("Single element {7} (n = 1)",    single, 1, true);
+    runTest("Empty array (n = 0)",           nullptr, 0, true);
+
+    return 0;
+}
