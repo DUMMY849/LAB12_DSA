@@ -1,0 +1,130 @@
+/*
+ * CS: Data Structures and Algorithms - Lab 12
+ * Task 3: Insertion Sort
+ *
+ * Name:           Abdul Moiz
+ * CMS ID:         541687
+ * Section:        BSAI 2A
+ *
+ * Acknowledgement: algorithm steps follow the Lab 12 manual; this program was
+ * prepared with help from an AI assistant (Claude) and verified by running it.
+ *
+ * Rules followed: no library sorting functions; zero-based arrays; functions only.
+ */
+
+#include <iostream>
+using namespace std;
+
+// ---------- Globals used for tracing / analysis ----------
+long long comparisons = 0;  // value comparisons arr[j] > key (incl. the failing one)
+long long shifts      = 0;  // copies arr[j] -> arr[j+1] (placing the key is NOT a shift)
+bool traceOn = false;
+int  traceN  = 0;
+
+// ---------- Helpers ----------
+void printArray(const int arr[], int n) {
+    cout << "[";
+    for (int i = 0; i < n; i++) {
+        cout << arr[i];
+        if (i < n - 1) cout << " ";
+    }
+    cout << "]";
+}
+
+// ---------- Insertion sort ----------
+// arr[0..i-1] is always sorted; the key arr[i] is inserted into that prefix.
+// Time: O(n) best case, O(n^2) worst case | Extra space: O(1) | Stable
+void insertionSort(int arr[], int n) {
+    for (int i = 1; i < n; i++) {               // start at index 1
+        int key = arr[i];                        // save the current element
+        int j = i - 1;
+        int passComp = 0, passShift = 0;
+
+        while (j >= 0) {                         // check j >= 0 BEFORE reading arr[j]
+            comparisons++; passComp++;           // one value comparison: arr[j] > key
+            if (arr[j] > key) {                  // '>' (not '>=') keeps equal keys in order
+                arr[j + 1] = arr[j];             // shift the larger element right
+                shifts++; passShift++;
+                j--;
+            } else {
+                break;                           // failed comparison ends the loop
+            }
+        }
+        arr[j + 1] = key;                        // place the key in the gap
+
+        if (traceOn) {
+            cout << "  i=" << i << " key=" << key << " -> "; printArray(arr, traceN);
+            cout << "  (comparisons=" << passComp << ", shifts=" << passShift << ")\n";
+        }
+    }
+}
+
+// ---------- Test driver ----------
+void runTest(const string& title, const int input[], int n) {
+    cout << "\n==================================================\n";
+    cout << "TEST: " << title << "\n";
+    cout << "==================================================\n";
+
+    int* arr = (n > 0) ? new int[n] : nullptr;
+    for (int i = 0; i < n; i++) arr[i] = input[i];
+
+    cout << "Before : "; printArray(arr, n); cout << "\n";
+
+    traceOn = true; traceN = n;
+    comparisons = 0; shifts = 0;
+
+    cout << "Insertion trace:\n";
+    insertionSort(arr, n);
+
+    cout << "After  : "; printArray(arr, n); cout << "\n";
+
+    bool ok = true;
+    for (int i = 1; i < n; i++) if (arr[i - 1] > arr[i]) ok = false;
+    cout << "Sorted correctly? " << (ok ? "YES" : "NO") << "\n";
+    cout << "Comparisons: " << comparisons << " | shifts: " << shifts << "\n";
+
+    delete[] arr;
+}
+
+// Stability demonstration: sorts (key, tag) pairs by key with the SAME logic.
+struct Item { int key; char tag; };
+
+void insertionSortItems(Item a[], int n) {
+    for (int i = 1; i < n; i++) {
+        Item key = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j].key > key.key) {   // '>' -> stable
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = key;
+    }
+}
+
+int main() {
+    cout << "LAB 12 - TASK 3: INSERTION SORT\n";
+
+    int mixed[]   = {6, 2, 4, 5, 1};
+    int sorted[]  = {1, 2, 4, 5, 6};
+    int reverse[] = {6, 5, 4, 2, 1};
+    int nearly[]  = {1, 2, 4, 3, 5};
+
+    runTest("Mixed order {6,2,4,5,1}",          mixed,   5);
+    runTest("Already sorted {1,2,4,5,6}",       sorted,  5);
+    runTest("Reverse sorted {6,5,4,2,1}",       reverse, 5);
+    runTest("Nearly sorted {1,2,4,3,5}",        nearly,  5);
+
+    // Stability demo (shows why '>' matters)
+    cout << "\n==================================================\n";
+    cout << "TEST: Stability demo (sort by key only)\n";
+    cout << "==================================================\n";
+    Item s[] = {{4,'a'}, {2,'b'}, {4,'c'}, {1,'d'}, {2,'e'}};
+    cout << "Before : ";
+    for (auto& x : s) cout << x.key << x.tag << " ";
+    insertionSortItems(s, 5);
+    cout << "\nAfter  : ";
+    for (auto& x : s) cout << x.key << x.tag << " ";
+    cout << "\n(2b stays before 2e and 4a stays before 4c -> STABLE)\n";
+
+    return 0;
+}
